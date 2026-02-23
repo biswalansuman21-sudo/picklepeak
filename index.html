@@ -1,0 +1,1337 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PicklePeak — AI Pickleball Training & Discipline Tracker</title>
+  <style>
+    :root{
+      --bg:#0b0f14;
+      --panel:#111825;
+      --panel2:#0f1622;
+      --text:#e7eefc;
+      --muted:#9fb0c7;
+      --lime:#7CFF6B;
+      --blue:#77B9FF;
+      --red:#ff4d5f;
+      --yellow:#ffd166;
+      --line:rgba(255,255,255,.08);
+      --shadow: 0 10px 35px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 700px at 20% 0%, rgba(124,255,107,.12), transparent 55%),
+                  radial-gradient(900px 600px at 85% 10%, rgba(119,185,255,.10), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+    }
+    header{
+      position:sticky; top:0; z-index:10;
+      background: linear-gradient(to bottom, rgba(11,15,20,.92), rgba(11,15,20,.65));
+      backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--line);
+    }
+    .wrap{max-width:1100px;margin:0 auto;padding:18px 18px 26px}
+    .row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+    .title{
+      font-weight:800; letter-spacing:.2px; font-size:18px;
+      display:flex; gap:10px; align-items:center
+    }
+    .badge{
+      font-size:12px; padding:4px 10px; border:1px solid var(--line); border-radius:999px;
+      color:var(--muted); background:rgba(255,255,255,.03)
+    }
+    .grid{display:grid;gap:14px;grid-template-columns: 1.25fr .75fr}
+    @media (max-width: 980px){ .grid{grid-template-columns:1fr} }
+    .card{
+      background: linear-gradient(180deg, rgba(17,24,37,.92), rgba(15,22,34,.92));
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .card h2{
+      margin:0; padding:14px 16px; font-size:14px; letter-spacing:.6px; text-transform:uppercase;
+      color:var(--muted); border-bottom:1px solid var(--line);
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .card .body{padding:16px}
+    .btn{
+      border:none; cursor:pointer;
+      padding:10px 12px;
+      border-radius:14px;
+      background:rgba(255,255,255,.06);
+      color:var(--text);
+      border:1px solid var(--line);
+      transition: transform .05s ease, background .2s ease;
+      font-weight:700;
+    }
+    .btn:hover{background:rgba(255,255,255,.09)}
+    .btn:active{transform:scale(.98)}
+    .btn.primary{
+      background: linear-gradient(135deg, rgba(124,255,107,.25), rgba(124,255,107,.10));
+      border:1px solid rgba(124,255,107,.40);
+      color: var(--text);
+    }
+    .btn.danger{
+      background: linear-gradient(135deg, rgba(255,77,95,.20), rgba(255,77,95,.08));
+      border:1px solid rgba(255,77,95,.35);
+    }
+    .btn.blue{
+      background: linear-gradient(135deg, rgba(119,185,255,.22), rgba(119,185,255,.08));
+      border:1px solid rgba(119,185,255,.35);
+    }
+    .btn.small{padding:7px 10px;border-radius:12px;font-size:12px}
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px; border-radius:999px;
+      background:rgba(255,255,255,.05); border:1px solid var(--line);
+      color:var(--muted); font-size:12px;
+    }
+    .kpi{
+      display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;
+    }
+    @media (max-width: 700px){ .kpi{grid-template-columns: repeat(2, 1fr)} }
+    .kpi .box{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:12px;
+      background:rgba(255,255,255,.03);
+    }
+    .kpi .box .label{color:var(--muted);font-size:12px}
+    .kpi .box .val{font-size:18px;font-weight:900;margin-top:6px}
+    .split{
+      display:grid; grid-template-columns: 1fr 1fr; gap:10px;
+    }
+    @media (max-width: 700px){ .split{grid-template-columns:1fr} }
+    .list{
+      display:flex; flex-direction:column; gap:10px;
+    }
+    .exercise{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:12px;
+      background:rgba(255,255,255,.03);
+    }
+    .exercise .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+    .exercise .name{font-weight:900}
+    .exercise .meta{color:var(--muted);font-size:12px;margin-top:4px}
+    .exercise .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .exercise.done{border-color: rgba(124,255,107,.35); background:rgba(124,255,107,.06)}
+    .exercise.missed{border-color: rgba(255,77,95,.35); background:rgba(255,77,95,.05)}
+    .divider{height:1px;background:var(--line);margin:12px 0}
+    .timer{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:14px; border-radius:18px; border:1px solid var(--line);
+      background: linear-gradient(135deg, rgba(124,255,107,.10), rgba(119,185,255,.08));
+    }
+    .timer .big{font-size:28px;font-weight:1000;letter-spacing:.6px}
+    .timer .small{color:var(--muted);font-size:12px}
+    input, textarea, select{
+      width:100%;
+      background:rgba(255,255,255,.04);
+      border:1px solid var(--line);
+      color:var(--text);
+      border-radius:14px;
+      padding:10px 12px;
+      outline:none;
+    }
+    textarea{min-height:90px;resize:vertical}
+    .hint{color:var(--muted);font-size:12px;margin-top:6px}
+    .footerNote{color:var(--muted);font-size:12px;margin-top:12px}
+    .chart{
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:12px;
+      background:rgba(255,255,255,.03);
+    }
+    .barrow{display:flex;align-items:center;gap:10px;margin:8px 0}
+    .barrow .day{width:60px;color:var(--muted);font-size:12px}
+    .bar{flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);overflow:hidden}
+    .bar > div{height:100%;background: linear-gradient(90deg, rgba(124,255,107,.85), rgba(119,185,255,.75));width:0%}
+    .barrow .pct{width:44px;text-align:right;color:var(--muted);font-size:12px}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;}
+    .toast{
+      position:fixed; right:14px; bottom:14px; z-index:50;
+      background:rgba(17,24,37,.92);
+      border:1px solid var(--line);
+      border-radius:16px;
+      padding:12px 14px;
+      box-shadow:var(--shadow);
+      max-width: 360px;
+      display:none;
+    }
+    .toast.show{display:block}
+    .toast .t{font-weight:900}
+    .toast .m{color:var(--muted);font-size:12px;margin-top:4px}
+    .toggle{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .toggle label{color:var(--muted);font-size:12px}
+    .switch{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:6px 10px;border-radius:999px;border:1px solid var(--line);
+      background:rgba(255,255,255,.04);
+      cursor:pointer;
+      user-select:none;
+      font-size:12px;color:var(--muted);
+    }
+    .switch.on{border-color:rgba(124,255,107,.35);background:rgba(124,255,107,.08);color:var(--text)}
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="row" style="justify-content:space-between;">
+      <div class="title">
+        <span class="mono" style="color:var(--lime);font-weight:1000;">PicklePeak</span>
+        <span class="badge">Pickleball Training + Discipline</span>
+        <span class="badge" id="todayBadge">—</span>
+      </div>
+      <div class="row">
+        <button class="btn small blue" id="demoWeekBtn">Demo Run (Full Week)</button>
+        <button class="btn small" id="exportBtn">Export Data</button>
+        <button class="btn small danger" id="resetBtn">Reset</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+    <!-- Left -->
+    <div class="card">
+      <h2>
+        <span>Today’s Session</span>
+        <span class="pill" id="modePill">Mode: Normal</span>
+      </h2>
+      <div class="body">
+        <div class="kpi">
+          <div class="box">
+            <div class="label">Today Completion</div>
+            <div class="val" id="todayCompletion">0%</div>
+          </div>
+          <div class="box">
+            <div class="label">Streak</div>
+            <div class="val" id="streakVal">0</div>
+          </div>
+          <div class="box">
+            <div class="label">Week Discipline</div>
+            <div class="val" id="weekDisc">0%</div>
+          </div>
+          <div class="box">
+            <div class="label">Month Discipline</div>
+            <div class="val" id="monthDisc">0%</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Overview / Ready -->
+        <div id="overviewPane">
+          <div class="row" style="justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-weight:1000;font-size:18px" id="todayTitle">—</div>
+              <div class="hint" id="todaySubtitle">Auto-synced to your device day.</div>
+            </div>
+            <div class="toggle">
+              <div class="switch on" id="audioSwitch">Audio: ON</div>
+              <div class="switch" id="vibeSwitch">Vibrate: OFF</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="list" id="todayList"></div>
+
+          <div class="divider"></div>
+
+          <div class="row" style="justify-content:space-between">
+            <button class="btn" id="markMissedBtn">Mark Today Missed</button>
+            <button class="btn primary" id="startWorkoutBtn">Start Workout</button>
+          </div>
+
+          <div class="footerNote">
+            Start Workout → shows the full plan → press Begin Session to launch the guided timer flow.
+          </div>
+        </div>
+
+        <!-- Session Runner -->
+        <div id="sessionPane" style="display:none">
+          <div class="row" style="justify-content:space-between;align-items:flex-start">
+            <div>
+              <div style="font-weight:1000;font-size:16px" id="sessionDayLabel">—</div>
+              <div class="hint" id="sessionStepLabel">—</div>
+            </div>
+            <div class="row">
+              <button class="btn small" id="skipBtn">Skip / Next</button>
+              <button class="btn small danger" id="endSessionBtn">End Session</button>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="timer">
+            <div>
+              <div class="small" id="timerLabel">Ready</div>
+              <div class="big mono" id="timerBig">00:00</div>
+              <div class="small" id="timerSub">Press Begin Session</div>
+            </div>
+            <div class="row">
+              <button class="btn blue" id="beginSessionBtn">BEGIN SESSION</button>
+              <button class="btn" id="pauseBtn">Pause</button>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="exercise" id="currentExerciseCard">
+            <div class="top">
+              <div>
+                <div class="name" id="curName">—</div>
+                <div class="meta" id="curMeta">—</div>
+              </div>
+              <div class="pill" id="curBlock">BLOCK</div>
+            </div>
+
+            <div class="controls">
+              <div style="min-width:180px;flex:1">
+                <label class="hint">Weight (optional)</label>
+                <input id="weightInput" placeholder="e.g., 65 lb" />
+              </div>
+              <div style="min-width:180px;flex:1">
+                <label class="hint">Reps Completed (optional)</label>
+                <input id="repsInput" placeholder="e.g., 8" />
+              </div>
+              <div style="min-width:180px;flex:1">
+                <label class="hint">Difficulty</label>
+                <select id="diffSelect">
+                  <option value="normal">Normal</option>
+                  <option value="easy">Easy</option>
+                  <option value="hard">Hard</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="controls">
+              <button class="btn primary" id="completeSetBtn">Complete Set / Round</button>
+              <button class="btn" id="skipRestBtn">Skip Rest</button>
+            </div>
+
+            <div class="hint" id="setHint">For timed items, the timer runs. For sets/rounds, use “Complete Set”.</div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="list" id="sessionQueue"></div>
+
+          <div class="footerNote">
+            You can always Skip/Next or Skip Rest. Timers guide you; you’re in control.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right -->
+    <div class="card">
+      <h2>
+        <span>Progress + Reflection</span>
+        <span class="pill mono" id="weekKey">Week: —</span>
+      </h2>
+      <div class="body">
+        <div class="chart">
+          <div style="font-weight:900;margin-bottom:6px">Weekly Completion</div>
+          <div id="weekBars"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="split">
+          <div>
+            <div style="font-weight:900;margin-bottom:6px">Daily Reading (1 line)</div>
+            <textarea id="readingLine" placeholder="One line from what I read today..."></textarea>
+            <div class="hint">Saved to today automatically.</div>
+          </div>
+          <div>
+            <div style="font-weight:900;margin-bottom:6px">Weekly Thought (1 idea)</div>
+            <textarea id="weeklyThought" placeholder="One mindset/idea I’m learning this week..."></textarea>
+            <div class="hint">Saved to this week.</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="row" style="justify-content:space-between">
+          <button class="btn" id="saveReflectionBtn">Save Reflection</button>
+          <button class="btn blue" id="viewLogBtn">View Log</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="chart">
+          <div style="font-weight:900;margin-bottom:6px">Coach</div>
+          <div id="coachLine" style="color:var(--muted);font-size:13px;line-height:1.4">
+            Ready. Press Start Workout and begin.
+          </div>
+        </div>
+
+        <div class="footerNote">
+          This is a website prototype. It saves locally in your browser (localStorage).
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <div class="t" id="toastT">—</div>
+  <div class="m" id="toastM">—</div>
+</div>
+
+<script>
+/** -----------------------------
+ *  DATA MODEL (exact workouts)
+ *  ----------------------------- */
+const PROGRAM = {
+  Monday: {
+    title: "Monday (Speed & Functional Day)",
+    blocks: [
+      { block: "WARM-UP", color: "lime", items: [
+        { name:"Warm-up: Agility ladder + wrist mobility", kind:"timed", seconds: 10*60, rest: 0, note:"Footwork ladder (or simulated) + wrist prep" }
+      ]},
+      { block:"POWER / PLYO", items:[
+        { name:"Box jumps", kind:"sets", sets:5, reps:"8 (max height)", rest:60, note:"Explosive. Land soft. Step down." },
+        { name:"Kettlebell swings", kind:"sets", sets:5, reps:"15 (explosive)", rest:60, note:"Hip hinge. Hips drive. Arms guide." },
+        { name:"Lateral cone drills", kind:"rounds", sets:6, reps:"Fast feet (rounds)", rest:30, note:"Stay low. Quick cuts." },
+      ]},
+      { block:"WRIST + CORE", items:[
+        { name:"Wrist curls + reverse wrist curls", kind:"sets", sets:3, reps:"Each", rest:45, note:"Control. Full range." },
+        { name:"Core: Side planks + ab roller", kind:"rounds", sets:4, reps:"Rounds", rest:45, note:"Side plank each side + ab roller." },
+      ]},
+      { block:"COOLDOWN", items:[
+        { name:"Cool-down: Deep mobility stretch", kind:"timed", seconds: 7*60, rest:0, note:"Hips, ankles, t-spine, wrists." }
+      ]}
+    ]
+  },
+  Tuesday: {
+    title: "Tuesday (Heavy Strength Day)",
+    blocks: [
+      { block:"WARM-UP", items:[
+        { name:"Warm-up: Dynamic mobility + band work", kind:"timed", seconds: 10*60, rest:0, note:"Dynamic hips/ankles/shoulders + band activation." }
+      ]},
+      { block:"HEAVY STRENGTH", items:[
+        { name:"Back squats", kind:"sets", sets:5, reps:"5", rest:120, note:"Controlled down. Explosive up." },
+        { name:"Deadlifts", kind:"sets", sets:5, reps:"5", rest:120, note:"Brace core. Neutral spine." },
+        { name:"Incline dumbbell press", kind:"sets", sets:4, reps:"6–8", rest:90, note:"Upper chest + shoulders." },
+        { name:"Lat pulldowns", kind:"sets", sets:4, reps:"6–8", rest:90, note:"Wide overhand. Pull to upper chest." },
+        { name:"Cable woodchoppers", kind:"sets", sets:4, reps:"Each side", rest:75, note:"High-to-low diagonal core rotation." },
+      ]},
+      { block:"COOLDOWN", items:[
+        { name:"Cool-down: Full-body stretch", kind:"timed", seconds: 7*60, rest:0, note:"Hips/hamstrings/pecs/lats." }
+      ]}
+    ]
+  },
+  Wednesday: {
+    title: "Wednesday (Functional & Mobility)",
+    blocks: [
+      { block:"WARM-UP", items:[
+        { name:"Warm-up: Light ladder work + wrist prep", kind:"timed", seconds: 8*60, rest:0, note:"Light footwork + wrist mobility." }
+      ]},
+      { block:"FUNCTIONAL STRENGTH", items:[
+        { name:"Pendulum squats", kind:"sets", sets:4, reps:"8", rest:90, note:"Moderate weight. Smooth reps." },
+        { name:"Farmer’s carry", kind:"sets", sets:5, reps:"Heavy carries", rest:75, note:"Grip + core. Tall posture." },
+        { name:"Cable face pulls", kind:"sets", sets:4, reps:"12", rest:60, note:"Rear delts. Scap control." },
+        { name:"Lateral band walks", kind:"sets", sets:4, reps:"Each side", rest:45, note:"Glute med activation." },
+        { name:"Core: Hanging leg raises + ab roller", kind:"rounds", sets:4, reps:"Rounds", rest:45, note:"Control. No swing." },
+      ]},
+      { block:"COOLDOWN", items:[
+        { name:"Cool-down: Full mobility flow", kind:"timed", seconds: 8*60, rest:0, note:"Hip flexors, t-spine, ankles, wrists." }
+      ]}
+    ]
+  },
+  Thursday: {
+    title:"Thursday (Heavy Grind Day #2)",
+    blocks: [
+      { block:"WARM-UP", items:[
+        { name:"Warm-up: Dynamic stretch + band mobility", kind:"timed", seconds: 10*60, rest:0, note:"Dynamic stretch + band activation." }
+      ]},
+      { block:"HEAVY GRIND", items:[
+        { name:"Romanian deadlifts", kind:"sets", sets:5, reps:"6", rest:120, note:"Hamstrings. Hinge. No bounce." },
+        { name:"Single-leg kettlebell deadlifts", kind:"sets", sets:4, reps:"8 each side", rest:75, note:"Balance + posterior chain." },
+        { name:"Incline dumbbell press", kind:"sets", sets:4, reps:"6–8", rest:90, note:"Push hard, clean form." },
+        { name:"Heavy cable chops", kind:"sets", sets:5, reps:"Each side", rest:75, note:"Powerful diagonal rotation." },
+        { name:"Wrist roller + wrist curls", kind:"rounds", sets:3, reps:"Rounds", rest:60, note:"Forearm burn. Controlled." },
+      ]},
+      { block:"COOLDOWN", items:[
+        { name:"Cool-down: Full stretch", kind:"timed", seconds: 7*60, rest:0, note:"Stretch + breathing." }
+      ]}
+    ]
+  },
+  Friday: {
+    title:"Friday (Functional & Core Stability)",
+    blocks: [
+      { block:"WARM-UP", items:[
+        { name:"Warm-up: Light row + agility ladder", kind:"timed", seconds: 9*60, rest:0, note:"Row (easy) + ladder (light)." }
+      ]},
+      { block:"ATHLETIC", items:[
+        { name:"Lateral bounds", kind:"sets", sets:6, reps:"12", rest:60, note:"Explosive lateral push." },
+        { name:"Kettlebell swings", kind:"sets", sets:5, reps:"20", rest:60, note:"Explosive hinge." },
+        { name:"Cable face pulls", kind:"sets", sets:4, reps:"12", rest:60, note:"Controlled." },
+        { name:"Farmer’s carry", kind:"sets", sets:4, reps:"Grip focus", rest:75, note:"Heavy. Tall posture." },
+        { name:"Core: Windshield wipers + planks", kind:"rounds", sets:4, reps:"Rounds", rest:45, note:"Wipers + plank hold." },
+      ]},
+      { block:"COOLDOWN", items:[
+        { name:"Cool-down: Full-body mobility (wrists + ankles)", kind:"timed", seconds: 7*60, rest:0, note:"Ankles, wrists, hips." }
+      ]}
+    ]
+  },
+  Saturday: { title:"Saturday (REST DAY)", restDay:true },
+  Sunday: { title:"Sunday (REST DAY)", restDay:true },
+};
+
+const WEEKDAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+/** -----------------------------
+ *  STORAGE
+ *  ----------------------------- */
+const LS_KEY = "picklpeak_v1";
+function loadState(){
+  const raw = localStorage.getItem(LS_KEY);
+  if(!raw) return {
+    logs: {},        // logs[dateISO] = { completionPct, status, entries:[] }
+    reflections: {}, // reflections[dateISO] = { readingLine }
+    weekly: {},      // weekly[weekKey] = { thought }
+    settings: { audio:true, vibrate:false }
+  };
+  try { return JSON.parse(raw); } catch { return {logs:{},reflections:{},weekly:{},settings:{audio:true,vibrate:false}} }
+}
+function saveState(){
+  localStorage.setItem(LS_KEY, JSON.stringify(APP));
+}
+
+/** -----------------------------
+ *  DATE HELPERS
+ *  ----------------------------- */
+function toISODate(d=new Date()){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function getWeekKey(d=new Date()){
+  // ISO week key: YYYY-Www (simple, good enough for tracking)
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(),0,1));
+  const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+  return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2,'0')}`;
+}
+function monthKey(d=new Date()){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+function beep(){
+  if(!APP.settings.audio) return;
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "sine";
+    o.frequency.value = 880;
+    g.gain.value = 0.03;
+    o.connect(g); g.connect(ctx.destination);
+    o.start();
+    setTimeout(()=>{ o.stop(); ctx.close(); }, 180);
+  }catch(e){}
+}
+function vibrate(ms=120){
+  if(!APP.settings.vibrate) return;
+  if(navigator.vibrate) navigator.vibrate(ms);
+}
+
+/** -----------------------------
+ *  COACH (simple rules)
+ *  ----------------------------- */
+function coachLine(context){
+  const { status, pct, missedYesterday } = context;
+  if(status==="rest") return "Rest day. Recover like a pro. Mobility wins long-term.";
+  if(missedYesterday) return "You missed yesterday. Today is the correction. Start now.";
+  if(pct>=100) return "Session complete. Discipline banked. Same time tomorrow.";
+  if(pct>=60) return "Past halfway. Finish the job. Clean reps only.";
+  if(pct>0) return "Momentum started. Stay sharp. No lazy transitions.";
+  return "Ready. Press Start Workout. Earn it.";
+}
+
+/** -----------------------------
+ *  APP RUNTIME
+ *  ----------------------------- */
+let APP = loadState();
+
+// UI refs
+const todayBadge = document.getElementById("todayBadge");
+const todayTitle = document.getElementById("todayTitle");
+const todaySubtitle = document.getElementById("todaySubtitle");
+const todayList = document.getElementById("todayList");
+const todayCompletion = document.getElementById("todayCompletion");
+const streakVal = document.getElementById("streakVal");
+const weekDisc = document.getElementById("weekDisc");
+const monthDisc = document.getElementById("monthDisc");
+const weekKeyEl = document.getElementById("weekKey");
+const weekBars = document.getElementById("weekBars");
+const coachLineEl = document.getElementById("coachLine");
+
+const overviewPane = document.getElementById("overviewPane");
+const sessionPane = document.getElementById("sessionPane");
+
+const startWorkoutBtn = document.getElementById("startWorkoutBtn");
+const markMissedBtn = document.getElementById("markMissedBtn");
+
+const beginSessionBtn = document.getElementById("beginSessionBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const skipBtn = document.getElementById("skipBtn");
+const endSessionBtn = document.getElementById("endSessionBtn");
+const skipRestBtn = document.getElementById("skipRestBtn");
+const completeSetBtn = document.getElementById("completeSetBtn");
+
+const sessionDayLabel = document.getElementById("sessionDayLabel");
+const sessionStepLabel = document.getElementById("sessionStepLabel");
+const timerLabel = document.getElementById("timerLabel");
+const timerBig = document.getElementById("timerBig");
+const timerSub = document.getElementById("timerSub");
+const curName = document.getElementById("curName");
+const curMeta = document.getElementById("curMeta");
+const curBlock = document.getElementById("curBlock");
+const sessionQueue = document.getElementById("sessionQueue");
+const modePill = document.getElementById("modePill");
+
+const readingLine = document.getElementById("readingLine");
+const weeklyThought = document.getElementById("weeklyThought");
+const saveReflectionBtn = document.getElementById("saveReflectionBtn");
+const viewLogBtn = document.getElementById("viewLogBtn");
+
+const weightInput = document.getElementById("weightInput");
+const repsInput = document.getElementById("repsInput");
+const diffSelect = document.getElementById("diffSelect");
+
+const resetBtn = document.getElementById("resetBtn");
+const exportBtn = document.getElementById("exportBtn");
+const demoWeekBtn = document.getElementById("demoWeekBtn");
+
+const audioSwitch = document.getElementById("audioSwitch");
+const vibeSwitch = document.getElementById("vibeSwitch");
+
+const toast = document.getElementById("toast");
+const toastT = document.getElementById("toastT");
+const toastM = document.getElementById("toastM");
+
+function showToast(t,m){
+  toastT.textContent=t; toastM.textContent=m;
+  toast.classList.add("show");
+  setTimeout(()=>toast.classList.remove("show"), 2400);
+}
+
+// Session state
+let session = null; // { dayName, flatItems, idx, mode, phase, timer, remaining, paused }
+let tickInterval = null;
+
+function flattenDay(dayName){
+  const day = PROGRAM[dayName];
+  if(day.restDay) return [];
+  const flat = [];
+  for(const b of day.blocks){
+    for(const it of b.items){
+      flat.push({
+        ...it,
+        block: b.block
+      });
+    }
+  }
+  return flat;
+}
+
+function formatTime(sec){
+  sec = Math.max(0, Math.floor(sec));
+  const m = String(Math.floor(sec/60)).padStart(2,'0');
+  const s = String(sec%60).padStart(2,'0');
+  return `${m}:${s}`;
+}
+
+function getTodayInfo(){
+  const now = new Date();
+  const dayName = WEEKDAYS[now.getDay()];
+  const dateISO = toISODate(now);
+  const wkKey = getWeekKey(now);
+  return { now, dayName, dateISO, wkKey };
+}
+
+function calcCompletionForDate(dateISO, dayName){
+  const log = APP.logs[dateISO];
+  if(!log) return { pct: 0, status:"none" };
+  return { pct: log.completionPct||0, status: log.status||"none" };
+}
+
+function ensureLog(dateISO){
+  if(!APP.logs[dateISO]) APP.logs[dateISO] = { completionPct:0, status:"none", items:{} };
+  if(!APP.logs[dateISO].items) APP.logs[dateISO].items = {};
+}
+
+function computeStreak(){
+  // streak = consecutive completed-workout days (Mon–Fri) where completionPct==100
+  let streak=0;
+  let d = new Date();
+  for(let i=0;i<200;i++){
+    const iso = toISODate(d);
+    const dayName = WEEKDAYS[d.getDay()];
+    const day = PROGRAM[dayName];
+    const log = APP.logs[iso];
+    if(day.restDay){
+      // rest day doesn't break streak; skip
+      d.setDate(d.getDate()-1);
+      continue;
+    }
+    if(log && log.status==="done" && (log.completionPct||0)>=100){
+      streak++;
+      d.setDate(d.getDate()-1);
+      continue;
+    }
+    break;
+  }
+  return streak;
+}
+
+function computeWeekStats(wkKey){
+  // gather 7 days around current week key: for simplicity, show Sun-Sat of current date's week
+  // We'll compute by looking back to Sunday then forward.
+  const today = new Date();
+  const dayIdx = today.getDay(); // 0=Sun
+  const sunday = new Date(today);
+  sunday.setDate(today.getDate() - dayIdx);
+
+  let sum=0, denom=0;
+  const perDay = [];
+  for(let i=0;i<7;i++){
+    const d = new Date(sunday);
+    d.setDate(sunday.getDate()+i);
+    const iso = toISODate(d);
+    const name = WEEKDAYS[d.getDay()];
+    const day = PROGRAM[name];
+    const log = APP.logs[iso];
+    let pct = 0;
+    if(day.restDay){
+      pct = 0;
+      perDay.push({ name, pct, rest:true, iso });
+      continue;
+    }
+    denom += 100;
+    if(log){
+      if(log.status==="missed") pct = 0;
+      else pct = Math.min(100, log.completionPct||0);
+    }
+    sum += pct;
+    perDay.push({ name, pct, rest:false, iso });
+  }
+  const weekPct = denom ? Math.round((sum/denom)*100) : 0;
+  return { weekPct, perDay };
+}
+
+function computeMonthStats(){
+  // month discipline = average completion across Mon–Fri in current month, missed counts as 0
+  const now = new Date();
+  const y = now.getFullYear(), m = now.getMonth();
+  const first = new Date(y,m,1);
+  const last = new Date(y,m+1,0);
+  let sum=0, denom=0;
+  for(let d=new Date(first); d<=last; d.setDate(d.getDate()+1)){
+    const name = WEEKDAYS[d.getDay()];
+    if(PROGRAM[name].restDay) continue;
+    denom += 100;
+    const iso = toISODate(d);
+    const log = APP.logs[iso];
+    const pct = log ? (log.status==="missed" ? 0 : Math.min(100, log.completionPct||0)) : 0;
+    sum += pct;
+  }
+  return denom ? Math.round((sum/denom)*100) : 0;
+}
+
+function render(){
+  const { dayName, dateISO, wkKey } = getTodayInfo();
+  const day = PROGRAM[dayName];
+  todayBadge.textContent = `${dayName} • ${dateISO}`;
+  todayTitle.textContent = day.title;
+  weekKeyEl.textContent = `Week: ${wkKey}`;
+
+  // reflection fields
+  readingLine.value = (APP.reflections[dateISO]?.readingLine) || "";
+  weeklyThought.value = (APP.weekly[wkKey]?.thought) || "";
+
+  // completion info
+  const { pct, status } = calcCompletionForDate(dateISO, dayName);
+  todayCompletion.textContent = `${Math.round(pct)}%`;
+  streakVal.textContent = computeStreak();
+
+  const week = computeWeekStats(wkKey);
+  weekDisc.textContent = `${week.weekPct}%`;
+  monthDisc.textContent = `${computeMonthStats()}%`;
+
+  // coach line context
+  const yest = new Date(); yest.setDate(yest.getDate()-1);
+  const yIso = toISODate(yest);
+  const yName = WEEKDAYS[yest.getDay()];
+  const yDay = PROGRAM[yName];
+  const missedYesterday = (!yDay.restDay) && (APP.logs[yIso]?.status==="missed");
+  coachLineEl.textContent = coachLine({ status: day.restDay ? "rest" : status, pct, missedYesterday });
+
+  // list today
+  todayList.innerHTML = "";
+  if(day.restDay){
+    todaySubtitle.textContent = "Rest day. Recovery Mode. Mobility optional. No workout assigned.";
+    startWorkoutBtn.disabled = true;
+    markMissedBtn.disabled = true;
+    const box = document.createElement("div");
+    box.className = "exercise";
+    box.innerHTML = `<div class="name">✅ REST DAY — Recovery Mode</div>
+                     <div class="meta">No workout assigned. Light mobility + walk if you want.</div>`;
+    todayList.appendChild(box);
+  }else{
+    todaySubtitle.textContent = "Press Start Workout → review → Begin Session to run guided timers.";
+    startWorkoutBtn.disabled = false;
+    markMissedBtn.disabled = false;
+
+    const flat = flattenDay(dayName);
+    flat.forEach((it, idx)=>{
+      const el = document.createElement("div");
+      const done = APP.logs[dateISO]?.items?.[idx]?.done;
+      el.className = "exercise" + (done ? " done" : "");
+      el.innerHTML = `
+        <div class="top">
+          <div>
+            <div class="name">${idx+1}. ${it.name}</div>
+            <div class="meta"><span class="pill">${it.block}</span> ${describeItem(it)}</div>
+          </div>
+          <div class="pill">#${idx+1}</div>
+        </div>
+      `;
+      todayList.appendChild(el);
+    });
+  }
+
+  // weekly bars
+  weekBars.innerHTML="";
+  week.perDay.forEach(d=>{
+    const row = document.createElement("div");
+    row.className="barrow";
+    const label = d.name.slice(0,3);
+    const pct = d.rest ? 0 : d.pct;
+    row.innerHTML = `
+      <div class="day">${label}</div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+      <div class="pct">${d.rest ? "REST" : `${pct}%`}</div>
+    `;
+    weekBars.appendChild(row);
+  });
+
+  // switches
+  audioSwitch.className = "switch" + (APP.settings.audio ? " on" : "");
+  audioSwitch.textContent = `Audio: ${APP.settings.audio ? "ON" : "OFF"}`;
+  vibeSwitch.className = "switch" + (APP.settings.vibrate ? " on" : "");
+  vibeSwitch.textContent = `Vibrate: ${APP.settings.vibrate ? "ON" : "OFF"}`;
+
+  // session UI
+  if(session){
+    modePill.textContent = `Mode: ${session.mode}`;
+    renderSession();
+  }else{
+    modePill.textContent = "Mode: Normal";
+  }
+
+  saveState();
+}
+
+function describeItem(it){
+  if(it.kind==="timed") return `Timed • ${Math.round(it.seconds/60)} min`;
+  if(it.kind==="sets") return `Sets • ${it.sets} × ${it.reps} • Rest ${it.rest}s`;
+  if(it.kind==="rounds") return `Rounds • ${it.sets} • Rest ${it.rest}s`;
+  return "";
+}
+
+/** -----------------------------
+ *  SESSION ENGINE
+ *  ----------------------------- */
+function startSession(dayName, mode="Normal"){
+  const { dateISO } = getTodayInfo();
+  ensureLog(dateISO);
+  const flat = flattenDay(dayName);
+  session = {
+    dayName, dateISO,
+    flatItems: flat,
+    idx: -1,
+    mode,
+    phase: "ready", // ready | timed | rest | finished
+    remaining: 0,
+    paused: true,
+    currentSet: 0,
+    startedAt: Date.now(),
+    totalRest: 0,
+    totalActive: 0,
+    lastTickAt: null
+  };
+  overviewPane.style.display="none";
+  sessionPane.style.display="block";
+  timerLabel.textContent = "Ready";
+  timerBig.textContent = "00:00";
+  timerSub.textContent = "Press Begin Session";
+  sessionDayLabel.textContent = PROGRAM[dayName].title;
+  sessionStepLabel.textContent = "Overview loaded. Begin when ready.";
+  renderSessionQueue();
+  updateCurrentCard(null);
+  stopTicker();
+}
+
+function renderSessionQueue(){
+  sessionQueue.innerHTML="";
+  session.flatItems.forEach((it,i)=>{
+    const done = APP.logs[session.dateISO]?.items?.[i]?.done;
+    const el = document.createElement("div");
+    el.className = "exercise" + (done ? " done" : "");
+    el.innerHTML = `
+      <div class="top">
+        <div>
+          <div class="name">${i+1}. ${it.name}</div>
+          <div class="meta"><span class="pill">${it.block}</span> ${describeItem(it)}</div>
+        </div>
+        <div class="pill">${done ? "DONE" : "PENDING"}</div>
+      </div>
+    `;
+    sessionQueue.appendChild(el);
+  });
+}
+
+function updateCurrentCard(it){
+  if(!it){
+    curName.textContent = "Session not started";
+    curMeta.textContent = "Press BEGIN SESSION";
+    curBlock.textContent = "—";
+    weightInput.value = "";
+    repsInput.value = "";
+    diffSelect.value = "normal";
+    return;
+  }
+  curName.textContent = it.name;
+  curMeta.textContent = describeItem(it) + (it.note ? ` • ${it.note}` : "");
+  curBlock.textContent = it.block;
+  weightInput.value = "";
+  repsInput.value = "";
+  diffSelect.value = "normal";
+}
+
+function beginSession(){
+  if(!session) return;
+  if(session.phase==="finished") return;
+  if(session.idx===-1){
+    goNextExercise();
+  }
+  session.paused = false;
+  timerSub.textContent = "Running";
+  startTicker();
+}
+
+function goNextExercise(){
+  const { dateISO } = session;
+  ensureLog(dateISO);
+
+  // finalize previous if it was timed and running?
+  session.idx++;
+  session.currentSet = 0;
+
+  if(session.idx >= session.flatItems.length){
+    finishSession();
+    return;
+  }
+  const it = session.flatItems[session.idx];
+
+  // Set UI labels
+  sessionStepLabel.textContent = `Exercise ${session.idx+1} of ${session.flatItems.length}`;
+  renderSessionQueue();
+  updateCurrentCard(it);
+
+  if(it.kind==="timed"){
+    session.phase = "timed";
+    session.remaining = it.seconds;
+    timerLabel.textContent = "Timed Exercise";
+    timerBig.textContent = formatTime(session.remaining);
+    timerSub.textContent = "Running";
+    beep(); vibrate();
+  }else{
+    // set/round based: no automatic countdown, user marks sets; we still show 00:00
+    session.phase = "work";
+    session.remaining = 0;
+    timerLabel.textContent = "Set / Round";
+    timerBig.textContent = "00:00";
+    timerSub.textContent = `Complete ${it.sets} total`;
+    beep(); vibrate();
+  }
+}
+
+function completeSetOrRound(){
+  if(!session) return;
+  if(session.phase==="finished") return;
+  const it = session.flatItems[session.idx];
+  if(!it) return;
+
+  // Mark entry
+  ensureLog(session.dateISO);
+  const log = APP.logs[session.dateISO];
+  if(!log.items) log.items = {};
+  if(!log.items[session.idx]) log.items[session.idx] = { done:false, setsDone:0, entries:[] };
+
+  const entry = {
+    ts: Date.now(),
+    weight: weightInput.value.trim(),
+    reps: repsInput.value.trim(),
+    diff: diffSelect.value,
+  };
+
+  if(it.kind==="timed"){
+    // timed items should be completed by timer end normally, but allow manual skip to finish
+    log.items[session.idx].done = true;
+    log.items[session.idx].entries.push({ ...entry, note:"manual complete (timed)" });
+    updateCompletionPct();
+    renderSessionQueue();
+    showToast("Marked Complete", "Timed item completed.");
+    // move next (no rest for timed)
+    goNextExercise();
+    return;
+  }
+
+  // set/round tracking
+  log.items[session.idx].setsDone = (log.items[session.idx].setsDone || 0) + 1;
+  log.items[session.idx].entries.push(entry);
+
+  // if completed all sets -> mark done, move next
+  if(log.items[session.idx].setsDone >= it.sets){
+    log.items[session.idx].done = true;
+    updateCompletionPct();
+    renderSessionQueue();
+    showToast("Exercise Complete", "Moving to next exercise.");
+    beep(); vibrate();
+    goNextExercise();
+    return;
+  }
+
+  // otherwise start rest timer
+  session.phase = "rest";
+  session.remaining = it.rest || 0;
+  timerLabel.textContent = "Rest";
+  timerBig.textContent = formatTime(session.remaining);
+  timerSub.textContent = `Set ${log.items[session.idx].setsDone}/${it.sets} complete`;
+  showToast("Set Complete", `Rest ${it.rest || 0}s then next set.`);
+  beep(); vibrate();
+}
+
+function skipRest(){
+  if(!session) return;
+  if(session.phase!=="rest") return;
+  session.remaining = 0;
+  timerBig.textContent = "00:00";
+  timerLabel.textContent = "Set / Round";
+  timerSub.textContent = "Rest skipped. Start next set.";
+  session.phase = "work";
+  beep(); vibrate();
+}
+
+function skipOrNext(){
+  if(!session) return;
+  // skip current step:
+  // if timed -> mark done
+  // if work/rest -> just move next exercise
+  ensureLog(session.dateISO);
+  const log = APP.logs[session.dateISO];
+  const it = session.flatItems[session.idx];
+
+  if(it){
+    if(!log.items[session.idx]) log.items[session.idx] = { done:false, setsDone:0, entries:[] };
+    log.items[session.idx].done = true;
+  }
+  updateCompletionPct();
+  showToast("Skipped", "Moved to next exercise.");
+  beep(); vibrate();
+  goNextExercise();
+}
+
+function finishSession(){
+  session.phase = "finished";
+  timerLabel.textContent = "Complete";
+  timerBig.textContent = "DONE";
+  timerSub.textContent = "Workout complete.";
+  endSessionBtn.textContent = "Close";
+  showToast("Workout Complete", "Discipline banked.");
+  beep(); vibrate();
+
+  // mark log status done if 100%
+  const log = APP.logs[session.dateISO];
+  if((log.completionPct||0) >= 100){
+    log.status = "done";
+  }else{
+    log.status = "partial";
+  }
+  saveState();
+  render();
+}
+
+function endSession(){
+  if(!session) return;
+  // close and return to overview
+  stopTicker();
+  overviewPane.style.display="block";
+  sessionPane.style.display="none";
+  session = null;
+  endSessionBtn.textContent = "End Session";
+  render();
+}
+
+function updateCompletionPct(){
+  const { dayName, dateISO } = getTodayInfo();
+  // if session is running, use its date/day; else use today
+  const dISO = session?.dateISO || dateISO;
+  const dName = session?.dayName || dayName;
+  if(PROGRAM[dName].restDay) return;
+
+  ensureLog(dISO);
+  const log = APP.logs[dISO];
+  const flat = flattenDay(dName);
+  let done=0;
+  for(let i=0;i<flat.length;i++){
+    if(log.items?.[i]?.done) done++;
+  }
+  const pct = Math.round((done / flat.length) * 100);
+  log.completionPct = pct;
+  log.status = pct>=100 ? "done" : (log.status==="missed" ? "missed" : (pct>0 ? "partial" : "none"));
+  saveState();
+}
+
+function startTicker(){
+  if(tickInterval) return;
+  session.lastTickAt = Date.now();
+  tickInterval = setInterval(tick, 250);
+}
+function stopTicker(){
+  if(tickInterval){
+    clearInterval(tickInterval);
+    tickInterval = null;
+  }
+}
+function tick(){
+  if(!session || session.paused) return;
+
+  const now = Date.now();
+  const dt = (now - session.lastTickAt)/1000;
+  session.lastTickAt = now;
+
+  // accumulate active/rest time
+  if(session.phase==="rest") session.totalRest += dt;
+  if(session.phase==="timed") session.totalActive += dt;
+
+  if(session.phase==="timed" || session.phase==="rest"){
+    session.remaining -= dt;
+    timerBig.textContent = formatTime(session.remaining);
+    if(session.remaining <= 0){
+      // phase ends
+      if(session.phase==="timed"){
+        // mark done
+        ensureLog(session.dateISO);
+        const log = APP.logs[session.dateISO];
+        if(!log.items[session.idx]) log.items[session.idx] = { done:false, setsDone:0, entries:[] };
+        log.items[session.idx].done = true;
+        updateCompletionPct();
+        beep(); vibrate();
+        showToast("Time", "Next exercise.");
+        goNextExercise();
+      }else if(session.phase==="rest"){
+        // back to work
+        session.phase="work";
+        timerLabel.textContent = "Set / Round";
+        timerBig.textContent = "00:00";
+        timerSub.textContent = "Rest complete. Start next set.";
+        beep(); vibrate();
+      }
+      renderSessionQueue();
+      render(); // update KPIs
+    }
+  }
+}
+
+function renderSession(){
+  if(!session) return;
+  sessionDayLabel.textContent = PROGRAM[session.dayName].title;
+  renderSessionQueue();
+}
+
+/** -----------------------------
+ *  ACTIONS
+ *  ----------------------------- */
+startWorkoutBtn.addEventListener("click", ()=>{
+  const { dayName } = getTodayInfo();
+  if(PROGRAM[dayName].restDay){
+    showToast("Rest Day", "No session assigned.");
+    return;
+  }
+  startSession(dayName, "Normal");
+  showToast("Loaded", "Review session then press BEGIN SESSION.");
+});
+
+beginSessionBtn.addEventListener("click", ()=>beginSession());
+
+pauseBtn.addEventListener("click", ()=>{
+  if(!session) return;
+  session.paused = !session.paused;
+  pauseBtn.textContent = session.paused ? "Resume" : "Pause";
+  timerSub.textContent = session.paused ? "Paused" : "Running";
+  if(!session.paused){
+    session.lastTickAt = Date.now();
+  }
+});
+
+completeSetBtn.addEventListener("click", ()=>completeSetOrRound());
+skipRestBtn.addEventListener("click", ()=>skipRest());
+skipBtn.addEventListener("click", ()=>skipOrNext());
+
+endSessionBtn.addEventListener("click", ()=>{
+  if(!session) return;
+  if(session.phase==="finished"){
+    endSession();
+  }else{
+    // mark partial and close
+    updateCompletionPct();
+    const log = APP.logs[session.dateISO];
+    log.status = (log.completionPct||0) >= 100 ? "done" : "partial";
+    endSession();
+  }
+});
+
+markMissedBtn.addEventListener("click", ()=>{
+  const { dayName, dateISO } = getTodayInfo();
+  if(PROGRAM[dayName].restDay){
+    showToast("Rest Day", "No penalty.");
+    return;
+  }
+  ensureLog(dateISO);
+  APP.logs[dateISO].status = "missed";
+  APP.logs[dateISO].completionPct = 0;
+  APP.logs[dateISO].items = {};
+  saveState();
+  showToast("Marked Missed", "Penalty applied to discipline.");
+  render();
+});
+
+saveReflectionBtn.addEventListener("click", ()=>{
+  const { dateISO, wkKey } = getTodayInfo();
+  APP.reflections[dateISO] = { readingLine: readingLine.value.trim() };
+  APP.weekly[wkKey] = { thought: weeklyThought.value.trim() };
+  saveState();
+  showToast("Saved", "Reflection saved.");
+  render();
+});
+
+viewLogBtn.addEventListener("click", ()=>{
+  // simple alert-based log viewer
+  const keys = Object.keys(APP.logs).sort();
+  const lines = keys.slice(-20).map(k=>{
+    const l = APP.logs[k];
+    return `${k}: ${l.status||"none"} • ${Math.round(l.completionPct||0)}%`;
+  });
+  alert("Last 20 Log Entries:\n\n" + (lines.join("\n") || "No logs yet."));
+});
+
+audioSwitch.addEventListener("click", ()=>{
+  APP.settings.audio = !APP.settings.audio;
+  saveState();
+  render();
+  showToast("Audio", APP.settings.audio ? "ON" : "OFF");
+});
+
+vibeSwitch.addEventListener("click", ()=>{
+  APP.settings.vibrate = !APP.settings.vibrate;
+  saveState();
+  render();
+  showToast("Vibrate", APP.settings.vibrate ? "ON" : "OFF");
+});
+
+resetBtn.addEventListener("click", ()=>{
+  if(!confirm("Reset all data? This clears logs, reflections, weekly thoughts.")) return;
+  localStorage.removeItem(LS_KEY);
+  APP = loadState();
+  session = null;
+  stopTicker();
+  overviewPane.style.display="block";
+  sessionPane.style.display="none";
+  showToast("Reset", "All cleared.");
+  render();
+});
+
+exportBtn.addEventListener("click", ()=>{
+  const data = JSON.stringify(APP, null, 2);
+  const blob = new Blob([data], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "picklpeak_export.json";
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Exported", "Downloaded JSON.");
+});
+
+/** -----------------------------
+ *  DEMO RUN (full week)
+ *  ----------------------------- */
+demoWeekBtn.addEventListener("click", async ()=>{
+  modePill.textContent = "Mode: Demo";
+  showToast("Demo Run", "Simulating Mon–Fri quickly...");
+  const now = new Date();
+  // find current week's Sunday
+  const sunday = new Date(now);
+  sunday.setDate(now.getDate() - now.getDay());
+  // Run through Sun-Sat; only act on Mon-Fri
+  for(let i=0;i<7;i++){
+    const d = new Date(sunday);
+    d.setDate(sunday.getDate()+i);
+    const dayName = WEEKDAYS[d.getDay()];
+    const iso = toISODate(d);
+    const day = PROGRAM[dayName];
+
+    if(day.restDay){
+      // keep as rest, no log needed
+      continue;
+    }
+
+    ensureLog(iso);
+    APP.logs[iso].items = {};
+    APP.logs[iso].status = "partial";
+    APP.logs[iso].completionPct = 0;
+
+    // simulate completion of all items with demo entries
+    const flat = flattenDay(dayName);
+    for(let idx=0; idx<flat.length; idx++){
+      APP.logs[iso].items[idx] = {
+        done:true,
+        setsDone: flat[idx].kind==="timed" ? 1 : (flat[idx].sets || 1),
+        entries:[{ ts: Date.now(), weight:"demo", reps:"demo", diff:"normal", note:"demo run" }]
+      };
+      // quick yield
+      await new Promise(r=>setTimeout(r, 35));
+    }
+    APP.logs[iso].completionPct = 100;
+    APP.logs[iso].status = "done";
+  }
+  saveState();
+  showToast("Demo Complete", "Week simulated. Check progress.");
+  render();
+});
+
+/** -----------------------------
+ *  INITIAL RENDER
+ *  ----------------------------- */
+(function init(){
+  render();
+})();
+</script>
+</body>
+</html>
